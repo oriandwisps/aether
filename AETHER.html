@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER</title>
+  <style>
+    *, *::before, *::after {
+      -webkit-tap-highlight-color: transparent;
+     }
+
+    button, .effort-track, .persistent-btn {
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 2px !important;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      color-scheme: dark;
+      --bg-amoled: #000000;
+      --surface-1: #0A0A0C;
+      --surface-2: #121215;
+      --surface-3: #1A1A1F;
+      --border: #222228;
+      --border-strong: #32323A;
+      --ink: #F4F4F6;
+      --ink-muted: #8A8A94;
+      --ink-dim: #5C5C66;
+      --accent: #C2C8D1;
+      --accent-hover: #D6DBE2;
+      --xhigh: #E5484D;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-amoled);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      display: flex;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    /* Minimal Scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-amoled);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-strong);
+    }
+
+    /* =========================================
+       Layout: Sidebar + Main Workspace
+       ========================================= */
+    #sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    #sidebar-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #sidebar {
+      width: 256px;
+      height: 100%;
+      background: var(--surface-1);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      z-index: 40;
+      transition: transform 0.24s var(--ease-out-expo), margin-left 0.24s var(--ease-out-expo);
+    }
+
+    #sidebar.collapsed {
+      margin-left: -256px;
+    }
+
+    .sidebar-header {
+      height: 56px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .sidebar-new-wrap {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sidebar-new-btn {
+      width: 100%;
+      padding: 9px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .sidebar-new-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+    }
+
+    #history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 0;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      border-left: 2px solid transparent;
+      color: var(--ink-muted);
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .history-item:hover {
+      background: rgba(18, 18, 21, 0.7);
+      color: var(--ink);
+    }
+    .history-item.active {
+      background: var(--surface-2);
+      border-left-color: var(--accent);
+      color: var(--ink);
+    }
+    .history-item-title {
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .history-item-time {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-dim);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: var(--bg-amoled);
+    }
+
+    /* Top Header */
+    .top-header {
+      height: 56px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-amoled);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      border: 1px solid transparent;
+      background: transparent;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .icon-btn:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .header-new-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .header-new-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .close-sidebar-mobile {
+      display: none;
+    }
+
+    /* Drag & Drop Overlay */
+    #drop-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.9);
+      border: 2px dashed var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease, visibility 0.15s ease;
+    }
+    #drop-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+    .drop-card {
+      border: 1px solid var(--accent);
+      background: var(--surface-1);
+      padding: 24px 32px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .drop-card p {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    /* =========================================
+       Chat Viewport & Message Bubbles
+       ========================================= */
+    #chat-viewport {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 16px;
+      scroll-behavior: smooth;
+    }
+
+    #chat-container {
+      max-width: 768px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @keyframes msgEnter {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 8px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: msgEnter 0.24s var(--ease-out-expo) forwards;
+    }
+    .msg-row.user {
+      align-items: flex-end;
+    }
+    .msg-row.assistant {
+      align-items: flex-start;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .msg-bubble {
+      max-width: 85%;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.55;
+      border: 1px solid var(--border);
+      word-wrap: break-word;
+    }
+    .msg-row.user .msg-bubble {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+    .msg-row.assistant .msg-bubble {
+      background: var(--surface-1);
+      color: var(--ink);
+    }
+
+    .msg-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .msg-file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-amoled);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .msg-file-chip img {
+      width: 22px;
+      height: 22px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    /* Streaming cursor */
+    @keyframes cursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .stream-cursor {
+      display: inline-block;
+      width: 6px;
+      height: 14px;
+      background: var(--accent);
+      vertical-align: middle;
+      margin-left: 3px;
+      animation: cursorBlink 0.8s steps(1) infinite;
+    }
+
+    /* Status pulse dot */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      display: inline-block;
+    }
+    .status-dot.pulsing {
+      animation: pulseDot 1.4s ease-in-out infinite;
+    }
+
+    /* =========================================
+       Composer & Action Bar
+       ========================================= */
+    .composer-footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-amoled);
+      padding: 12px 16px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .composer-inner {
+      max-width: 768px;
+      margin: 0 auto;
+    }
+
+    .composer-box {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease;
+    }
+    .composer-box:focus-within {
+      border-color: var(--border-strong);
+    }
+
+    #attachment-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px 0 12px;
+    }
+    #attachment-strip:empty {
+      display: none;
+    }
+
+    .attach-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+      max-width: 220px;
+    }
+    .attach-thumb {
+      width: 26px;
+      height: 26px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .attach-ext {
+      width: 26px;
+      height: 26px;
+      background: var(--bg-amoled);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--accent);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .attach-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .attach-name {
+      font-size: 11px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .attach-size {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--ink-dim);
+    }
+    .attach-remove {
+      padding: 4px;
+      color: var(--ink-dim);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .attach-remove:hover {
+      color: var(--ink);
+    }
+
+    #prompt-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink);
+      resize: none;
+      max-height: 176px;
+      display: block;
+    }
+    #prompt-input::placeholder {
+      color: var(--ink-dim);
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-1);
+    }
+
+    .action-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .action-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .attach-btn {
+      width: 32px;
+      height: 32px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .attach-btn:hover {
+      background: var(--surface-3);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .send-btn {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      color: #000000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .send-btn:hover {
+      background: var(--accent-hover);
+    }
+    .send-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .stop-btn {
+      width: 32px;
+      height: 32px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .stop-btn.visible {
+      display: inline-flex;
+    }
+    .stop-square {
+      width: 10px;
+      height: 10px;
+      background: var(--ink);
+    }
+
+    /* =========================================
+       Inline Picker Trigger & Upward Popover
+       ========================================= */
+    #picker-wrapper {
+      position: relative;
+      min-width: 0;
+    }
+
+    #picker-trigger {
+      padding: 6px 10px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      transition: background 0.15s ease;
+    }
+    #picker-trigger:hover {
+      background: var(--surface-2);
+    }
+    #trigger-model {
+      color: var(--ink);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .trigger-dot {
+      color: var(--ink-dim);
+      user-select: none;
+    }
+    #trigger-effort {
+      color: var(--ink-dim);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Upward Popover shifted 5px left */
+    #effort-popover {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: -5px;
+      width: 336px;
+      max-width: calc(100vw - 24px);
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+      z-index: 50;
+      transform-origin: bottom left;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(0, 6px, 0) scale(0.98);
+      transition: opacity 0.18s var(--ease-out-expo), transform 0.18s var(--ease-out-expo), visibility 0.18s;
+    }
+    #effort-popover[data-open="true"] {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .popover-effort-view {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .popover-effort-view.hidden,
+    .popover-models-view.hidden {
+      display: none;
+    }
+
+    .effort-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 18px;
+    }
+    #effort-header-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+    #effort-note {
+      font-size: 11px;
+      font-weight: 500;
+      text-align: right;
+    }
+    .note-xhigh {
+      color: var(--xhigh);
+    }
+    .note-white {
+      color: #FFFFFF;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 65% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+
+    .note-ultra {
+      background: linear-gradient(90deg, #C084FC, #FB7185, #E879F9, #C084FC);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradientFlow 6s ease-in-out infinite alternate;
+    }
+    .note-persistent {
+      background: linear-gradient(90deg, #60A5FA, #A78BFA, #C084FC, #60A5FA);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradientFlow 3s ease-in-out infinite alternate;
+    }
+
+    /* Slider Row & Layering */
+    .effort-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      transition: gap 0.2s var(--ease-out-expo);
+    }
+    .effort-slider-row.holding {
+      gap: 0px;
+      transition: gap 1s linear;
+    }
+    .effort-slider-row.persistent {
+      gap: 0px;
+    }
+
+    /* Fat 28px Track (z-index: 1) */
+    .effort-track {
+      position: relative;
+      z-index: 1;
+      height: 28px;
+      flex: 1;
+      min-width: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+    }
+    .effort-slider-row.persistent .effort-track {
+      border-right-color: transparent;
+      overflow: visible;
+    }
+
+    /* Fill Bar (z-index: 2) */
+    .effort-fill {
+      position: absolute;
+      z-index: 2;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 50%;
+      background: var(--accent);
+      transition: width 0.2s var(--ease-out-expo), background 0.2s ease;
+    }
+    .effort-track.dragging .effort-fill,
+    .effort-track.dragging .effort-thumb {
+      transition: background 0.2s ease;
+    }
+    .effort-fill.is-xhigh {
+      background: var(--xhigh);
+    }
+    /* Ultra: slow flowing purple-red gradient, NO sparkles or pseudo-elements */
+    .effort-fill.is-ultra {
+      background: linear-gradient(90deg, #6B21A8, #9333EA, #BE123C, #E11D48, #7E22CE, #6B21A8);
+      background-size: 300% 100%;
+      animation: gradientFlow 8.5s ease-in-out infinite alternate;
+    }
+    /* Persistent: faster 3s blue-purple flowing gradient, extends under z-index: 30 infinity head */
+    .effort-fill.is-persistent {
+      background: linear-gradient(90deg, #2563EB, #4F46E5, #7C3AED, #A855F7, #3B82F6, #2563EB);
+      background-size: 300% 100%;
+      animation: gradientFlow 3s ease-in-out infinite alternate;
+    }
+    .effort-slider-row.persistent .effort-fill {
+      width: calc(100% + 14px) !important;
+    }
+
+    /* Charging white overlay during 1s hold */
+    .effort-charge {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      background: #FFFFFF;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .effort-slider-row.holding .effort-charge {
+      opacity: 0.92;
+      transition: opacity 1s linear;
+    }
+    .effort-slider-row.persistent .effort-charge {
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    /* Crisp white draggable 28x28 thumb head */
+    .effort-thumb {
+      position: absolute;
+      z-index: 4;
+      top: 0;
+      bottom: 0;
+      width: 28px;
+      left: 50%;
+      background: #FFFFFF;
+      transform: translateX(-50%);
+      pointer-events: none;
+      transition: left 0.2s var(--ease-out-expo), opacity 0.2s ease;
+    }
+    .effort-slider-row.holding .effort-fill {
+      transition: width 1s linear, background 0.2s ease;
+    }
+    .effort-slider-row.holding .effort-thumb {
+      transition: left 1s linear, opacity 1s linear;
+    }
+    .effort-slider-row.persistent .effort-thumb {
+      opacity: 0;
+    }
+
+    /* Separate 28x28 White Infinity Square (z-index: 30 — ALWAYS above extended slider/fill) */
+    .persistent-btn {
+      position: relative;
+      z-index: 30;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      background: #FFFFFF;
+      color: #000000;
+      border: 1px solid #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1;
+      user-select: none;
+      touch-action: none;
+      transition: box-shadow 0.2s ease;
+    }
+    .effort-slider-row.holding .persistent-btn {
+      box-shadow: 0 0 14px rgba(124, 58, 237, 0.7);
+    }
+    .effort-slider-row.persistent .persistent-btn {
+      box-shadow: 0 0 12px rgba(79, 70, 229, 0.6);
+    }
+
+    /* Dead-center Effort Labels */
+    .effort-labels-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .effort-labels {
+      position: relative;
+      height: 16px;
+      flex: 1;
+      min-width: 0;
+    }
+    .effort-labels-spacer {
+      width: 28px;
+      flex-shrink: 0;
+    }
+    .effort-label {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-dim);
+      white-space: nowrap;
+      padding: 1px 0;
+      transition: color 0.15s ease;
+    }
+    .effort-label:hover,
+    .effort-label.active {
+      color: var(--ink);
+    }
+
+    /* Model Picker Trigger inside Popover */
+    .popover-model-footer {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .open-models-btn {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--bg-amoled);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .open-models-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+
+    /* Model List View */
+    .models-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .models-header span {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+    }
+    .back-btn {
+      padding: 4px;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .back-btn:hover {
+      color: var(--ink);
+    }
+    .model-option {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      border-left: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--ink-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .model-option:last-child {
+      border-bottom: none;
+    }
+    .model-option:hover {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+    .model-option.selected {
+      background: var(--surface-2);
+      border-left-color: var(--accent);
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Responsive Mobile */
+    @media (max-width: 900px) {
+      #sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        margin-left: 0 !important;
+        transform: translateX(-100%);
+      }
+      #sidebar.mobile-open {
+        transform: translateX(0);
+      }
+      .close-sidebar-mobile {
+        display: inline-flex;
+      }
+      .msg-bubble {
+        max-width: 92%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop"></div>
+
+  <!-- Collapsible Left Sidebar -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <span class="brand-title">AETHER</span>
+      <button id="close-sidebar-btn" type="button" class="icon-btn close-sidebar-mobile" aria-label="Close sidebar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="sidebar-new-wrap">
+      <button id="sidebar-new-chat-btn" type="button" class="sidebar-new-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C2C8D1" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <span>New chat</span>
+      </button>
+    </div>
+    <div id="history-list"></div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Drag & Drop Overlay -->
+    <div id="drop-overlay">
+      <div class="drop-card">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C2C8D1" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        <p>Drop files to attach</p>
+      </div>
+    </div>
+
+    <!-- Minimal Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <button id="toggle-sidebar-btn" type="button" class="icon-btn" aria-label="Toggle sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        </button>
+        <span class="brand-title">AETHER</span>
+      </div>
+      <button id="new-chat-btn" type="button" class="header-new-btn" title="New chat" aria-label="New chat">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+
+    <!-- Chat Viewport -->
+    <main id="chat-viewport">
+      <div id="chat-container"></div>
+    </main>
+
+    <!-- Composer -->
+    <footer class="composer-footer">
+      <div class="composer-inner">
+        <div class="composer-box">
+          <div id="attachment-strip"></div>
+          <textarea id="prompt-input" rows="1" placeholder="Message..."></textarea>
+
+          <div class="action-bar">
+            <div class="action-left">
+              <input id="file-input" type="file" multiple hidden />
+              <button id="attach-btn" type="button" class="attach-btn" title="Attach files" aria-label="Attach files">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+              </button>
+
+              <!-- Inline Trigger & Upward Popover -->
+              <div id="picker-wrapper">
+                <button id="picker-trigger" type="button">
+                  <span id="trigger-model">Gemini 4 Carbon</span>
+                  <span class="trigger-dot">•</span>
+                  <span id="trigger-effort">high</span>
+                </button>
+
+                <div id="effort-popover" data-open="false">
+                  <!-- Effort Slider View -->
+                  <div id="popover-effort-view" class="popover-effort-view">
+                    <div class="effort-meta-row">
+                      <span id="effort-header-label">High</span>
+                      <span id="effort-note"></span>
+                    </div>
+
+                    <div id="effort-slider-row" class="effort-slider-row">
+                      <div id="effort-track" class="effort-track" role="slider" aria-label="Effort level" aria-valuemin="0" aria-valuemax="4" aria-valuenow="2" tabindex="0">
+                        <div id="effort-fill" class="effort-fill"></div>
+                        <div id="effort-charge" class="effort-charge"></div>
+                        <div id="effort-thumb" class="effort-thumb"></div>
+                      </div>
+                      <button id="persistent-btn" type="button" class="persistent-btn" aria-label="Drag slider head here and hold 1s to enable Persistent effort mode" title="Drag slider head here and hold 1s">∞</button>
+                    </div>
+
+                    <div class="effort-labels-row">
+                      <div id="effort-labels" class="effort-labels">
+                        <button type="button" data-level="0" class="effort-label" style="left: calc(14px + (100% - 28px) * 0);">Low</button>
+                        <button type="button" data-level="1" class="effort-label" style="left: calc(14px + (100% - 28px) * 0.25);">Medium</button>
+                        <button type="button" data-level="2" class="effort-label" style="left: calc(14px + (100% - 28px) * 0.5);">High</button>
+                        <button type="button" data-level="3" class="effort-label" style="left: calc(14px + (100% - 28px) * 0.75);">XHigh</button>
+                        <button type="button" data-level="4" class="effort-label" style="left: calc(14px + (100% - 28px) * 1);">Ultra</button>
+                      </div>
+                      <div class="effort-labels-spacer" aria-hidden="true"></div>
+                    </div>
+
+                    <div class="popover-model-footer">
+                      <button id="open-models-btn" type="button" class="open-models-btn">
+                        <span id="popover-model-name">Gemini 4 Carbon</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8A8A94" stroke-width="1.75"><path d="M9 18l6-6-6-6"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Model Picker View -->
+                  <div id="popover-models-view" class="popover-models-view hidden">
+                    <div class="models-header">
+                      <button id="back-to-effort-btn" type="button" class="back-btn" aria-label="Back to effort slider">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+                      </button>
+                      <span>Select model</span>
+                    </div>
+                    <div id="model-list"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Glyph-only Send / Stop -->
+            <div class="action-right">
+              <button id="stop-btn" type="button" class="stop-btn" title="Stop" aria-label="Stop">
+                <span class="stop-square"></span>
+              </button>
+              <button id="send-btn" type="button" class="send-btn" title="Send" aria-label="Send">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const MODELS = [
+        { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', speed: 1.0 },
+        { id: 'gemini-4-pro', name: 'Gemini 4 Pro', speed: 0.78 },
+        { id: 'gemini-4-flash', name: 'Gemini 4 Flash', speed: 0.45 },
+      ];
+
+      const EFFORT_LEVELS = [
+        { key: 'low', label: 'Low', pos: 0, note: '', noteClass: '' },
+        { key: 'medium', label: 'Medium', pos: 25, note: '', noteClass: '' },
+        { key: 'high', label: 'High', pos: 50, note: '', noteClass: '' },
+        { key: 'xhigh', label: 'XHigh', pos: 75, note: 'Drains usage faster', noteClass: 'note-xhigh' },
+        { key: 'ultra', label: 'Ultra', pos: 100, note: 'Use for the hardest tasks', noteClass: 'note-ultra' },
+      ];
+
+      const INITIAL_HISTORY = [
+        { id: 'h1', title: 'AMOLED UI Architecture', time: '2m ago' },
+        { id: 'h2', title: 'Effort Slider Physics', time: '1h ago' },
+        { id: 'h3', title: 'Streaming State Notes', time: 'Yesterday' },
+      ];
+
+      const state = {
+        selectedModel: MODELS[0],
+        effortIndex: 2,
+        effortPct: 50,
+        isPersistent: false,
+        attachments: [],
+        isStreaming: false,
+        abortStream: false,
+        activeHistoryId: 'h1',
+        history: [...INITIAL_HISTORY],
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const sidebar = $('sidebar');
+      const sidebarBackdrop = $('sidebar-backdrop');
+      const toggleSidebarBtn = $('toggle-sidebar-btn');
+      const closeSidebarBtn = $('close-sidebar-btn');
+      const historyList = $('history-list');
+      const newChatBtn = $('new-chat-btn');
+      const sidebarNewChatBtn = $('sidebar-new-chat-btn');
+      const chatViewport = $('chat-viewport');
+      const chatContainer = $('chat-container');
+      const promptInput = $('prompt-input');
+      const sendBtn = $('send-btn');
+      const stopBtn = $('stop-btn');
+      const attachBtn = $('attach-btn');
+      const fileInput = $('file-input');
+      const attachmentStrip = $('attachment-strip');
+      const dropOverlay = $('drop-overlay');
+
+      const pickerWrapper = $('picker-wrapper');
+      const pickerTrigger = $('picker-trigger');
+      const triggerModel = $('trigger-model');
+      const triggerEffort = $('trigger-effort');
+      const effortPopover = $('effort-popover');
+      const popoverEffortView = $('popover-effort-view');
+      const popoverModelsView = $('popover-models-view');
+      const openModelsBtn = $('open-models-btn');
+      const backToEffortBtn = $('back-to-effort-btn');
+      const popoverModelName = $('popover-model-name');
+      const modelList = $('model-list');
+      const effortSliderRow = $('effort-slider-row');
+      const effortTrack = $('effort-track');
+      const effortFill = $('effort-fill');
+      const effortThumb = $('effort-thumb');
+      const effortHeaderLabel = $('effort-header-label');
+      const effortNote = $('effort-note');
+      const effortLabels = $('effort-labels');
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+        })[m]);
+      }
+
+      /* --- Sidebar --- */
+      function toggleSidebar() {
+        if (window.innerWidth <= 900) {
+          const isOpen = sidebar.classList.toggle('mobile-open');
+          sidebarBackdrop.classList.toggle('open', isOpen);
+        } else {
+          sidebar.classList.toggle('collapsed');
+        }
+      }
+
+      function closeMobileSidebar() {
+        sidebar.classList.remove('mobile-open');
+        sidebarBackdrop.classList.remove('open');
+      }
+
+      toggleSidebarBtn.addEventListener('click', toggleSidebar);
+      closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+      sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+
+      function renderHistory() {
+        historyList.innerHTML = state.history.map((item) => {
+          const active = item.id === state.activeHistoryId ? 'active' : '';
+          return `
+            <button type="button" class="history-item ${active}" data-hid="${item.id}">
+              <span class="history-item-title">${escapeHtml(item.title)}</span>
+              <span class="history-item-time">${escapeHtml(item.time)}</span>
+            </button>
+          `;
+        }).join('');
+
+        historyList.querySelectorAll('.history-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.activeHistoryId = btn.dataset.hid;
+            renderHistory();
+            if (window.innerWidth <= 900) closeMobileSidebar();
+          });
+        });
+      }
+
+      /* --- Popover & Model Picker --- */
+      function setPopoverOpen(open) {
+        effortPopover.dataset.open = String(open);
+        if (open) {
+          popoverModelsView.classList.add('hidden');
+          popoverEffortView.classList.remove('hidden');
+        }
+      }
+
+      pickerTrigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setPopoverOpen(effortPopover.dataset.open !== 'true');
+      });
+
+      openModelsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        popoverEffortView.classList.add('hidden');
+        popoverModelsView.classList.remove('hidden');
+      });
+
+      backToEffortBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        popoverModelsView.classList.add('hidden');
+        popoverEffortView.classList.remove('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!pickerWrapper.contains(e.target)) {
+          setPopoverOpen(false);
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          setPopoverOpen(false);
+        }
+      });
+
+      function renderModels() {
+        modelList.innerHTML = MODELS.map((m) => {
+          const selected = m.id === state.selectedModel.id;
+          return `
+            <button type="button" class="model-option ${selected ? 'selected' : ''}" data-mid="${m.id}">
+              <span>${escapeHtml(m.name)}</span>
+              <span>${selected ? '✓' : ''}</span>
+            </button>
+          `;
+        }).join('');
+
+        modelList.querySelectorAll('.model-option').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const found = MODELS.find((m) => m.id === btn.dataset.mid);
+            if (!found) return;
+            state.selectedModel = found;
+            triggerModel.textContent = found.name;
+            popoverModelName.textContent = found.name;
+            renderModels();
+            popoverModelsView.classList.add('hidden');
+            popoverEffortView.classList.remove('hidden');
+          });
+        });
+      }
+
+      /* --- Effort Slider & Persistent (∞) Mode --- */
+      function pctToIndex(pct) {
+        if (pct < 12.5) return 0;
+        if (pct < 37.5) return 1;
+        if (pct < 62.5) return 2;
+        if (pct < 87.5) return 3;
+        return 4;
+      }
+
+      function updateEffortUI() {
+        effortSliderRow.classList.toggle('persistent', state.isPersistent);
+        effortFill.classList.remove('is-xhigh', 'is-ultra', 'is-persistent');
+
+        if (state.isPersistent) {
+          triggerEffort.textContent = 'persistent';
+          effortHeaderLabel.textContent = 'Persistent';
+          effortTrack.setAttribute('aria-valuenow', '4');
+
+          effortFill.style.width = 'calc(100% + 14px)';
+          effortThumb.style.left = 'calc(100% - 14px)';
+          effortFill.classList.add('is-persistent');
+
+          effortNote.textContent = 'Works infinitely without stopping';
+          effortNote.className = 'note-persistent';
+
+          effortLabels.querySelectorAll('.effort-label').forEach((btn) => {
+            btn.classList.remove('active');
+          });
+          return;
+        }
+
+        const level = EFFORT_LEVELS[state.effortIndex];
+        const fraction = Math.max(0, Math.min(1, state.effortPct / 100));
+        const posCalc = `calc(14px + (100% - 28px) * ${fraction})`;
+
+        triggerEffort.textContent = level.key;
+        effortHeaderLabel.textContent = level.label;
+        effortTrack.setAttribute('aria-valuenow', String(state.effortIndex));
+
+        effortFill.style.width = posCalc;
+        effortThumb.style.left = posCalc;
+
+        if (level.key === 'xhigh') {
+          effortFill.classList.add('is-xhigh');
+        } else if (level.key === 'ultra') {
+          effortFill.classList.add('is-ultra');
+        }
+
+        effortNote.textContent = level.note;
+        effortNote.className = level.noteClass;
+
+        effortLabels.querySelectorAll('.effort-label').forEach((btn) => {
+          btn.classList.toggle('active', Number(btn.dataset.level) === state.effortIndex);
+        });
+      }
+
+      let holdTimer = null;
+      let isHoldingPersistent = false;
+
+      function startPersistentHold() {
+        if (state.isPersistent || isHoldingPersistent) return;
+        isHoldingPersistent = true;
+
+        state.effortIndex = 4;
+        state.effortPct = 100;
+        effortFill.classList.remove('is-xhigh', 'is-persistent');
+        effortFill.classList.add('is-ultra');
+
+        effortNote.textContent = 'Hold longer to enable';
+        effortNote.className = 'note-white';
+
+        effortSliderRow.classList.add('holding');
+        requestAnimationFrame(() => {
+          if (!isHoldingPersistent) return;
+          effortFill.style.width = '100%';
+          effortThumb.style.left = 'calc(100% + 14px)';
+        });
+
+        holdTimer = setTimeout(() => {
+          isHoldingPersistent = false;
+          holdTimer = null;
+          effortSliderRow.classList.remove('holding');
+          state.isPersistent = true;
+          updateEffortUI();
+        }, 1000);
+      }
+
+      function cancelPersistentHold() {
+        if (!isHoldingPersistent) return;
+        isHoldingPersistent = false;
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = null;
+        }
+        effortSliderRow.classList.remove('holding');
+        updateEffortUI();
+      }
+
+      function applyEffortFromPointer(clientX) {
+        const rect = effortTrack.getBoundingClientRect();
+        const thumbW = 28;
+        const usableW = rect.width - thumbW;
+        if (usableW <= 0) return;
+
+        if (clientX > rect.right - 4) {
+          if (!state.isPersistent && !isHoldingPersistent) {
+            startPersistentHold();
+          }
+          return;
+        }
+
+        if (isHoldingPersistent) {
+          cancelPersistentHold();
+        }
+        state.isPersistent = false;
+
+        const pct = ((clientX - rect.left - thumbW / 2) / usableW) * 100;
+        state.effortPct = Math.max(0, Math.min(100, pct));
+        state.effortIndex = pctToIndex(state.effortPct);
+        updateEffortUI();
+      }
+
+      let isDragging = false;
+      effortTrack.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        effortTrack.classList.add('dragging');
+        try { effortTrack.setPointerCapture(e.pointerId); } catch (_) {}
+        applyEffortFromPointer(e.clientX);
+      });
+
+      effortTrack.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        applyEffortFromPointer(e.clientX);
+      });
+
+      function endDrag(e) {
+        if (!isDragging) return;
+        isDragging = false;
+        effortTrack.classList.remove('dragging');
+        try {
+          if (e && e.pointerId !== undefined) effortTrack.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+        if (isHoldingPersistent) {
+          cancelPersistentHold();
+        }
+        if (!state.isPersistent) {
+          state.effortPct = EFFORT_LEVELS[state.effortIndex].pos;
+          updateEffortUI();
+        }
+      }
+
+      effortTrack.addEventListener('pointerup', endDrag);
+      effortTrack.addEventListener('pointercancel', endDrag);
+
+      effortTrack.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          state.isPersistent = false;
+          state.effortIndex = Math.min(4, state.effortIndex + 1);
+          state.effortPct = EFFORT_LEVELS[state.effortIndex].pos;
+          updateEffortUI();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          state.isPersistent = false;
+          state.effortIndex = Math.max(0, state.effortIndex - 1);
+          state.effortPct = EFFORT_LEVELS[state.effortIndex].pos;
+          updateEffortUI();
+        }
+      });
+
+      effortLabels.querySelectorAll('.effort-label').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.isPersistent = false;
+          const idx = Number(btn.dataset.level);
+          state.effortIndex = idx;
+          state.effortPct = EFFORT_LEVELS[idx].pos;
+          updateEffortUI();
+        });
+      });
+
+      /* --- Attachments --- */
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+      }
+
+      function addFiles(files) {
+        Array.from(files).forEach((file) => {
+          const isImage = file.type.startsWith('image/');
+          state.attachments.push({
+            id: 'f_' + Math.random().toString(36).slice(2, 9),
+            name: file.name,
+            size: formatBytes(file.size),
+            isImage,
+            url: isImage ? URL.createObjectURL(file) : null,
+          });
+        });
+        renderAttachments();
+      }
+
+      function renderAttachments() {
+        attachmentStrip.innerHTML = state.attachments.map((a) => `
+          <div class="attach-chip">
+            ${a.isImage && a.url
+              ? `<img class="attach-thumb" src="${a.url}" alt="${escapeHtml(a.name)}" />`
+              : `<div class="attach-ext">${escapeHtml((a.name.split('.').pop() || 'FILE').slice(0, 4))}</div>`
+            }
+            <div class="attach-info">
+              <div class="attach-name">${escapeHtml(a.name)}</div>
+              <div class="attach-size">${a.size}</div>
+            </div>
+            <button type="button" class="attach-remove" data-remove="${a.id}" aria-label="Remove file">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        `).join('');
+
+        attachmentStrip.querySelectorAll('.attach-remove').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.remove;
+            const target = state.attachments.find((x) => x.id === id);
+            if (target && target.url) URL.revokeObjectURL(target.url);
+            state.attachments = state.attachments.filter((x) => x.id !== id);
+            renderAttachments();
+          });
+        });
+      }
+
+      attachBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files.length) addFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.add('active');
+      });
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          dropOverlay.classList.remove('active');
+        }
+      });
+      window.addEventListener('dragover', (e) => e.preventDefault());
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.remove('active');
+        if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+      });
+
+      /* --- Chat & Streaming --- */
+      function scrollToBottom() {
+        chatViewport.scrollTop = chatViewport.scrollHeight;
+      }
+
+      function appendUserBubble(text, files) {
+        const row = document.createElement('div');
+        row.className = 'msg-row user';
+        const filesHtml = files.length
+          ? `<div class="msg-files">${files.map((f) => `
+              <div class="msg-file-chip">
+                ${f.isImage && f.url ? `<img src="${f.url}" alt="${escapeHtml(f.name)}" />` : ''}
+                <span>${escapeHtml(f.name)}</span>
+              </div>
+            `).join('')}</div>`
+          : '';
+        row.innerHTML = `
+          <div class="msg-meta"><span>You</span></div>
+          <div class="msg-bubble">${escapeHtml(text)}${filesHtml}</div>
+        `;
+        chatContainer.appendChild(row);
+        scrollToBottom();
+      }
+
+      async function streamAssistantBubble(prompt, files) {
+        state.isStreaming = true;
+        state.abortStream = false;
+        sendBtn.disabled = true;
+        stopBtn.classList.add('visible');
+
+        const effortKey = state.isPersistent ? 'persistent' : EFFORT_LEVELS[state.effortIndex].key;
+        const model = state.selectedModel;
+
+        const row = document.createElement('div');
+        row.className = 'msg-row assistant';
+        row.innerHTML = `
+          <div class="msg-meta">
+            <span class="status-dot pulsing"></span>
+            <span>${escapeHtml(model.name)} • ${escapeHtml(effortKey)}</span>
+          </div>
+          <div class="msg-bubble"></div>
+        `;
+        chatContainer.appendChild(row);
+        scrollToBottom();
+
+        const bubble = row.querySelector('.msg-bubble');
+        const dot = row.querySelector('.status-dot');
+        const fileNote = files.length ? ` Received ${files.length} attached file(s): ${files.map((f) => f.name).join(', ')}.` : '';
+        const responseText = state.isPersistent
+          ? `Persistent mode active on ${model.name}.${fileNote}\n\nWorking continuously on: "${prompt || 'attached files'}". Every step will be refined without stopping early.`
+          : `${model.name} (${effortKey} effort).${fileNote}\n\nProcessed your prompt: "${prompt || 'attached files'}". Ready for your next message.`;
+
+        let idx = 0;
+        await new Promise((resolve) => {
+          function tick() {
+            if (state.abortStream || idx >= responseText.length) {
+              bubble.textContent = responseText.slice(0, idx || responseText.length);
+              resolve();
+              return;
+            }
+            idx = Math.min(responseText.length, idx + 3);
+            bubble.innerHTML = escapeHtml(responseText.slice(0, idx)).replace(/\n/g, '<br>') + '<span class="stream-cursor"></span>';
+            scrollToBottom();
+            setTimeout(tick, 18);
+          }
+          setTimeout(tick, 120);
+        });
+
+        dot.classList.remove('pulsing');
+        state.isStreaming = false;
+        sendBtn.disabled = false;
+        stopBtn.classList.remove('visible');
+        scrollToBottom();
+      }
+
+      function autoResize() {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = `${Math.min(promptInput.scrollHeight, 176)}px`;
+      }
+
+      function sendMessage() {
+        const text = promptInput.value.trim();
+        if ((!text && state.attachments.length === 0) || state.isStreaming) return;
+        const filesCopy = [...state.attachments];
+        appendUserBubble(text || '(Attached files)', filesCopy);
+        promptInput.value = '';
+        autoResize();
+        state.attachments = [];
+        renderAttachments();
+        streamAssistantBubble(text, filesCopy);
+      }
+
+      promptInput.addEventListener('input', autoResize);
+      promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      sendBtn.addEventListener('click', sendMessage);
+      stopBtn.addEventListener('click', () => {
+        state.abortStream = true;
+      });
+
+      function resetChat() {
+        state.abortStream = true;
+        state.attachments.forEach((a) => {
+          if (a.url) URL.revokeObjectURL(a.url);
+        });
+        state.attachments = [];
+        renderAttachments();
+        chatContainer.innerHTML = '';
+        promptInput.value = '';
+        autoResize();
+      }
+
+      newChatBtn.addEventListener('click', resetChat);
+      sidebarNewChatBtn.addEventListener('click', () => {
+        resetChat();
+        if (window.innerWidth <= 900) closeMobileSidebar();
+      });
+
+      /* --- Init --- */
+      renderHistory();
+      renderModels();
+      updateEffortUI();
+    })();
+  </script>
+</body>
+</html>
